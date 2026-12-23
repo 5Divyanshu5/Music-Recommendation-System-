@@ -1,74 +1,178 @@
+
 from flask import Flask, jsonify, request, send_from_directory
 from flask_cors import CORS
 import pickle
 import os
 import requests
 
+# --------------------------------------------------
+# Flask application setup
+# --------------------------------------------------
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+FRONTEND_DIR = os.path.join(BASE_DIR, "frontend")
 
 app = Flask(
     __name__,
-    static_folder="frontend",
+    static_folder=FRONTEND_DIR,
     static_url_path=""
 )
+
 CORS(app)
 
 
-# Load precomputed data once at startup
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+# --------------------------------------------------
+# Load DataFrame
+# --------------------------------------------------
+
 DF_PATH = os.path.join(BASE_DIR, "df.pkl")
-SIM_PATH = os.path.join(BASE_DIR, "similarity.pkl")
 
 with open(DF_PATH, "rb") as f:
     df = pickle.load(f)
 
+
+# --------------------------------------------------
+# Download similarity.pkl from Hugging Face if needed
+# --------------------------------------------------
+
+SIMILARITY_URL = os.environ.get("SIMILARITY_URL")
+
+if SIMILARITY_URL:
+    SIM_PATH = "/tmp/similarity.pkl"
+
+    if not os.path.exists(SIM_PATH):
+        print("Downloading similarity model...")
+
+        response = requests.get(
+            SIMILARITY_URL,
+            stream=True,
+            timeout=(30, 600)
+        )
+        response.raise_for_status()
+
+        with open(SIM_PATH, "wb") as f:
+            for chunk in response.iter_content(chunk_size=1024 * 1024):
+                if chunk:
+                    f.write(chunk)
+
+        print("Similarity model downloaded successfully.")
+
+else:
+    # Local development
+    SIM_PATH = os.path.join(BASE_DIR, "similarity.pkl")
+
+
+# --------------------------------------------------
+# Load similarity matrix
+# --------------------------------------------------
+
+if not os.path.exists(SIM_PATH):
+    raise FileNotFoundError(
+        "similarity.pkl not found. Set SIMILARITY_URL "
+        "or place similarity.pkl in the project folder."
+    )
+
+print("Loading similarity matrix...")
+
 with open(SIM_PATH, "rb") as f:
     similarity = pickle.load(f)
 
+print("Similarity matrix loaded successfully.")
 
-# Build song -> index mapping (first occurrence)
+
+# --------------------------------------------------
+# Validate model dimensions
+# --------------------------------------------------
+
+if len(similarity) != len(df):
+    raise ValueError(
+        f"Model mismatch: DataFrame has {len(df)} songs, "
+        f"but similarity matrix has {len(similarity)} rows."
+    )
+
+
+# --------------------------------------------------
+# Build song-to-index mapping
+# --------------------------------------------------
+
 song_to_index = {}
+
 for idx, name in df["song"].items():
     key = str(name).strip().lower()
+
     if key not in song_to_index:
         song_to_index[key] = idx
 
 
+# --------------------------------------------------
+# Home route
+# --------------------------------------------------
+
 @app.route("/")
 def index():
-    return send_from_directory(app.static_folder, "index.html")
+    return send_from_directory(FRONTEND_DIR, "index.html")
 
+
+# --------------------------------------------------
+# Get all songs
+# --------------------------------------------------
 
 @app.route("/api/songs", methods=["GET"])
 def get_songs():
-    # Return all 5000 sample songs (song + artist)
+
     songs = [
-        {"song": str(row["song"]), "artist": str(row["artist"]) }
+        {
+            "song": str(row["song"]),
+            "artist": str(row["artist"])
+        }
         for _, row in df[["song", "artist"]].iterrows()
     ]
-    return jsonify({"count": len(songs), "items": songs})
 
+    return jsonify({
+        "count": len(songs),
+        "items": songs
+    })
+
+
+# --------------------------------------------------
+# Song recommendation API
+# --------------------------------------------------
 
 @app.route("/api/recommend", methods=["GET"])
 def recommend():
-    song_query = (request.args.get("song") or "").strip().lower()
+
+    song_query = (
+        request.args.get("song") or ""
+    ).strip().lower()
+
     if not song_query:
-        return jsonify({"error": "Missing 'song' query parameter"}), 400
+        return jsonify({
+            "error": "Missing 'song' query parameter"
+        }), 400
 
     idx = song_to_index.get(song_query)
+
     if idx is None:
-        # attempt exact case-sensitive match as fallback
-        try:
-            idx = df[df["song"] == request.args.get("song")].index[0]
-        except Exception:
-            return jsonify({"error": "Song not found in sample list"}), 404
+        return jsonify({
+            "error": "Song not found in sample list"
+        }), 404
 
+    # Get similarity scores
     distances = list(enumerate(similarity[idx]))
-    distances.sort(key=lambda x: x[1], reverse=True)
 
-    top = []
-    for s_id, score in distances[1:6]:  # skip self
-        row = df.iloc[s_id]
-        top.append({
+    # Sort by similarity score
+    distances.sort(
+        key=lambda x: x[1],
+        reverse=True
+    )
+
+    recommendations = []
+
+    for song_id, score in distances[1:6]:
+
+        row = df.iloc[song_id]
+
+        recommendations.append({
             "song": str(row["song"]),
             "artist": str(row["artist"]),
             "score": float(score)
@@ -79,45 +183,88 @@ def recommend():
             "song": str(df.iloc[idx]["song"]),
             "artist": str(df.iloc[idx]["artist"])
         },
-        "recommendations": top
+        "recommendations": recommendations
     })
 
 
+# --------------------------------------------------
+# Album artwork API (iTunes Search API)
+# --------------------------------------------------
+
 @app.route("/api/artwork", methods=["GET"])
 def artwork():
-    """Return a best-effort album/track artwork URL using iTunes Search API.
 
-    Query params:
-      - song: song title
-      - artist: artist name (optional but improves accuracy)
-    """
-    song = (request.args.get("song") or "").strip()
-    artist = (request.args.get("artist") or "").strip()
+    song = (
+        request.args.get("song") or ""
+    ).strip()
+
+    artist = (
+        request.args.get("artist") or ""
+    ).strip()
+
     if not song:
-        return jsonify({"error": "Missing 'song' query parameter"}), 400
+        return jsonify({
+            "error": "Missing 'song' query parameter"
+        }), 400
 
     term = f"{song} {artist}".strip()
+
     try:
-        resp = requests.get(
+
+        response = requests.get(
             "https://itunes.apple.com/search",
-            params={"term": term, "entity": "song", "limit": 1},
+            params={
+                "term": term,
+                "entity": "song",
+                "limit": 1
+            },
             timeout=8
         )
-        data = resp.json()
-        results = data.get("results", [])
-        if not results:
-            return jsonify({"image": None})
-        art = results[0].get("artworkUrl100") or results[0].get("artworkUrl60")
-        if art:
-            # upscale to higher resolution when possible
-            art = art.replace("100x100bb", "512x512bb").replace("60x60bb", "512x512bb")
-        return jsonify({"image": art})
-    except Exception:
-        return jsonify({"image": None})
 
+        response.raise_for_status()
+
+        data = response.json()
+
+        results = data.get("results", [])
+
+        if not results:
+            return jsonify({
+                "image": None
+            })
+
+        artwork_url = (
+            results[0].get("artworkUrl100")
+            or results[0].get("artworkUrl60")
+        )
+
+        if artwork_url:
+            artwork_url = (
+                artwork_url
+                .replace("100x100bb", "512x512bb")
+                .replace("60x60bb", "512x512bb")
+            )
+
+        return jsonify({
+            "image": artwork_url
+        })
+
+    except Exception as e:
+
+        print("Artwork API error:", e)
+
+        return jsonify({
+            "image": None
+        })
+
+
+# --------------------------------------------------
+# Run application
+# --------------------------------------------------
 
 if __name__ == "__main__":
-    # Serve on http://127.0.0.1:5000/
-    app.run(host="127.0.0.1", port=5000, debug=False)
 
-
+    app.run(
+        host="0.0.0.0",
+        port=int(os.environ.get("PORT", 5000)),
+        debug=False
+    )
