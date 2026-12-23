@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>MelodyMind</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- animated background layers -->
+  <div class="bg-layer"></div>
+  <div class="bg-overlay"></div>
+
+  <!-- Welcome Page -->
+  <section id="welcome-page" class="page">
+    <div class="welcome-card">
+      <div class="logo">🎵 <span>MelodyMind</span></div>
+      <p class="tagline">Discover music that matches your mood</p>
+      <button id="start-btn" class="btn primary">Start Listening</button>
+    </div>
+  </section>
+
+  <!-- Search Page -->
+  <section id="search-page" class="page hidden">
+    <header class="topbar">
+      <div class="logo small">🎵 <span>MelodyMind</span></div>
+    </header>
+
+    <main class="content">
+      <div class="search-card">
+        <h2>What would you like to hear?</h2>
+        <div class="search-box">
+          <div class="search-input-wrap">
+            <input id="search-bar" type="text" placeholder="Search a song..." autocomplete="off" />
+            <div id="suggestions" class="suggestions hidden"></div>
+          </div>
+        </div>
+      </div>
+
+      <section id="recommend-section" class="recommend-section">
+        <h3>🎶 Recommended Tracks</h3>
+        <div id="results" class="results-grid"></div>
+      </section>
+    </main>
+  </section>
+
+  <!-- spinner template (hidden) -->
+  <div id="spinner-template" class="spinner hidden" aria-hidden="true">
+    <div class="dot"></div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,185 @@
+/* fonts */
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap');
+
+:root{
+  --bg1:#0f1724;
+  --bg2:#111827;
+  --accent1: #8e2de2;
+  --accent2: #4a00e0;
+  --glass: rgba(255,255,255,0.06);
+  --glass-2: rgba(255,255,255,0.03);
+  --muted: rgba(255,255,255,0.75);
+}
+
+/* reset */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:'Poppins',sans-serif;
+  color:#fff;
+  background: linear-gradient(140deg,var(--bg1),var(--bg2));
+  overflow-x:hidden; /* allow vertical scroll so bottom cards aren't clipped */
+  overflow-y:auto;
+}
+
+/* animated background */
+.bg-layer{
+  position:fixed;inset:0;
+  /* disabled animated spots */
+  display:none;
+}
+.bg-overlay{
+  position:fixed;inset:0;
+  /* disabled overlay to remove blinking spot */
+  display:none;
+}
+@keyframes bgShift{
+  0%{transform:translateY(0) scale(1)}
+  50%{transform:translateY(-20px) scale(1.02)}
+  100%{transform:translateY(0) scale(1)}
+}
+
+/* page layout */
+.page{
+  position:relative;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  height:100vh;
+  width:100%;
+  padding:28px;
+  transition:opacity .6s ease,transform .6s ease;
+}
+.hidden{display:none}
+
+/* welcome card */
+.welcome-card{
+  width:100%;
+  max-width:720px;
+  padding:48px;
+  border-radius:18px;
+  background: linear-gradient(180deg,var(--glass), var(--glass-2));
+  box-shadow: 0 10px 40px rgba(2,6,23,0.6);
+  text-align:center;
+  backdrop-filter: blur(8px) saturate(120%);
+  transform-origin:center;
+  animation: cardIn .7s cubic-bezier(.2,.9,.3,1);
+}
+@keyframes cardIn{from{opacity:0;transform:translateY(18px) scale(.98)} to{opacity:1;transform:translateY(0) scale(1)}}
+
+.logo{font-size:2.2rem;font-weight:700;display:inline-flex;align-items:center;gap:.6rem;
+  background:linear-gradient(90deg,var(--accent1),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.logo.small{font-size:1.05rem}
+.tagline{margin-top:8px;color:var(--muted);font-weight:500}
+
+/* buttons */
+.btn{border:none;cursor:pointer;border-radius:999px;padding:12px 22px;font-weight:600}
+.btn.primary{margin-top:22px;background:linear-gradient(90deg,var(--accent2),var(--accent1));color:#fff;
+  box-shadow:0 6px 20px rgba(74,0,224,0.22);transition:transform .22s ease,box-shadow .22s}
+.btn.primary:hover{transform:translateY(-4px) scale(1.02);box-shadow:0 12px 36px rgba(142,45,226,0.26)}
+
+/* search page layout */
+.topbar{position:absolute;top:20px;left:28px}
+.content{width:100%;max-width:1100px;margin:28px auto 0;padding-top:34px;padding-bottom:40px}
+.search-card{
+  margin:0 auto;
+  background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+  border-radius:16px;padding:28px;width:90%;max-width:800px;
+  box-shadow:0 10px 40px rgba(2,6,23,0.5);backdrop-filter:blur(8px);
+  position:relative; /* create stacking context */
+  z-index: 20;
+}
+.has-results .search-card{margin-bottom:32px}
+.search-card h2{font-size:1.4rem;margin-bottom:14px}
+.search-box{display:flex;gap:12px;align-items:center}
+.search-input-wrap{position:relative;flex:1}
+.search-box input{
+  flex:1;padding:14px 18px;border-radius:999px;border:none;background:rgba(0,0,0,0.36);
+  color:#fff;font-size:1rem;outline:none;transition:box-shadow .18s,transform .18s;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.02)
+}
+.search-box input:focus{
+  box-shadow: 0 6px 30px rgba(74,0,224,0.12); transform:translateY(-2px)
+}
+.suggestions{
+  position:absolute;left:0;right:0;top:calc(100% + 8px);
+  max-height:280px;overflow:auto;
+  background:linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.03));
+  border-radius:12px;padding:6px;box-shadow:0 10px 30px rgba(2,6,23,0.6);
+  backdrop-filter: blur(8px);
+  z-index: 999; /* ensure above cards */
+}
+.suggestions .item{
+  padding:10px 12px;border-radius:10px;cursor:pointer;display:flex;justify-content:space-between;gap:12px;
+}
+.suggestions .item:hover{background:rgba(0,0,0,0.22)}
+.suggestions .song{font-size:0.95rem}
+.suggestions .artist{font-size:0.85rem;color:var(--muted)}
+.btn.accent{
+  background:linear-gradient(90deg,var(--accent1),var(--accent2));
+  color:#fff;padding:12px 18px;border-radius:999px;font-weight:700;box-shadow:0 6px 20px rgba(74,0,224,0.16)
+}
+.btn.accent:hover{transform:translateY(-3px) scale(1.02)}
+
+/* recommendations */
+.recommend-section{margin-top:24px;padding:20px 6px}
+.has-results .recommend-section{margin-top:64px}
+.recommend-section h3{font-size:1.15rem;margin-bottom:16px;color:transparent;
+  background:linear-gradient(90deg,var(--accent1),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;font-weight:700}
+
+.results-grid{
+  display:flex;
+  gap:18px;
+  overflow-x:auto;
+  overflow-y:hidden;
+  padding-bottom:8px;
+  scroll-snap-type:x mandatory;
+}
+.music-card{
+  background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));
+  padding:12px;border-radius:12px;text-align:center;transition:transform .25s ease,box-shadow .25s;
+  box-shadow: 0 6px 18px rgba(2,6,23,0.45);backdrop-filter:blur(6px)
+}
+.results-grid .music-card{min-width:220px;scroll-snap-align:start}
+.music-card:hover{transform:translateY(-8px);box-shadow:0 18px 40px rgba(2,6,23,0.6)}
+.album-art{width:100%;height:140px;object-fit:cover;border-radius:8px}
+.music-card h4{margin-top:10px;font-size:0.97rem}
+.music-card p{color:rgba(255,255,255,0.75);font-size:.9rem;margin-top:6px}
+
+/* smooth card entrance */
+.music-card.enter{opacity:0;transform:translateY(10px)}
+@keyframes fadeUp{to{opacity:1;transform:translateY(0)}}
+
+/* small badge for searched item */
+.badge{display:inline-block;margin-top:8px;padding:4px 8px;border-radius:999px;font-size:.72rem;
+  background:linear-gradient(90deg,var(--accent1),var(--accent2));opacity:.9}
+
+/* sticky prompt bar for next recommendation */
+/* removed next-prompt styles */
+
+/* spinner (simple dot pulse) */
+.spinner{display:inline-flex;align-items:center;justify-content:center;margin:18px auto}
+.spinner .dot{
+  width:14px;height:14px;border-radius:50%;
+  background:linear-gradient(90deg,var(--accent1),var(--accent2));
+  animation: pulse .9s infinite ease-in-out;
+  box-shadow:0 6px 18px rgba(142,45,226,0.22);
+}
+@keyframes pulse{0%{transform:scale(.9);opacity:.75}50%{transform:scale(1.25);opacity:1}100%{transform:scale(.9);opacity:.75}}
+
+/* entrance/exit animations helpers used by JS */
+.slide-out-up{animation: slideOutUp .65s cubic-bezier(.2,.9,.3,1) forwards}
+@keyframes slideOutUp{to{transform:translateY(-40px);opacity:0;visibility:hidden}}
+.slide-in-up{animation: slideInUp .65s cubic-bezier(.2,.9,.3,1) forwards}
+@keyframes slideInUp{from{transform:translateY(30px);opacity:0}to{transform:translateY(0);opacity:1}}
+
+/* responsive */
+@media (max-width:720px){
+  .welcome-card{padding:28px}
+  .logo{font-size:1.6rem}
+  .search-card{padding:18px}
+  .album-art{height:120px}
+}
